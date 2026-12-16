@@ -14,6 +14,16 @@
       "id": "85a74fe34dbc4d1fa13c6653dd75eab5"
     }
   ],
+  "routes": [
+    {
+      "pattern": "kevinbelleville.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.kevinbelleville.com",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {
