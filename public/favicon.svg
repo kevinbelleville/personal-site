@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none">
+  <rect x="0.75" y="0.75" width="26.5" height="26.5" rx="7.25" fill="#f6e8e1" stroke="#cc785c" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- 35mm Viewfinder Corner Brackets -->
+  <path d="M5 8.5V6.2C5 5.54 5.54 5 6.2 5H8.5M19.5 5H21.8C22.46 5 23 5.54 23 6.2V8.5M23 19.5V21.8C23 22.46 22.46 23 21.8 23H19.5M8.5 23H6.2C5.54 23 5 22.46 5 21.8V19.5" stroke="#cc785c" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Editorial Serif K Monogram -->
+  <path d="M9.6 9.1H13.1V9.85L12.2 10.05V13.85L16.15 10.05L15.35 9.85V9.1H18.8V9.85L17.65 10.1L14.2 13.45L17.95 17.95L18.95 18.15V18.9H15.2V18.15L16.05 17.95L12.95 14.25L12.2 14.95V17.95L13.1 18.15V18.9H9.6V18.15L10.45 17.95V10.05L9.6 9.85V9.1Z" fill="#141413"/>
+</svg>

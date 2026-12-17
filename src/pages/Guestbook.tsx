@@ -50,7 +50,7 @@ function formatTimestamp(iso: string): string {
   });
 }
 
-export function Guestbook() {
+export function Guestbook({ embedded = false }: { embedded?: boolean }) {
   const [entries, setEntries] = useState<GuestbookEntry[]>([]);
   const [mode, setMode] = useState<StorageMode>('loading');
   const [name, setName] = useState('');
@@ -152,72 +152,67 @@ export function Guestbook() {
     setSubmitting(false);
   }
 
+  const visibleEntries = embedded ? entries.slice(0, 6) : entries;
+
   return (
     <div>
-      <p className="eyebrow">sign the wall</p>
-      <h1 style={{ fontSize: 'clamp(1.85rem, 4.5vw, 2.5rem)', marginBottom: '0.55rem' }}>
-        Guestbook
-      </h1>
-      <p style={{ color: 'var(--muted)', marginTop: 0, marginBottom: '1.25rem', maxWidth: '58ch' }}>
-        Dropped by from a link or just poking around? Leave a quick hello for
-        everyone else who visits.
-      </p>
-
-      {mode === 'local' && (
-        <div className="status-banner" style={{ marginBottom: '1.25rem' }}>
-          local preview mode — entries are stored in your browser until run with
-          Wrangler or deployed to Cloudflare Workers.
-        </div>
+      {!embedded && (
+        <>
+          <p className="eyebrow">sign the wall</p>
+          <h1 className="display-heading" style={{ marginBottom: '0.55rem' }}>
+            Guestbook
+          </h1>
+          <p className="hero-copy" style={{ marginBottom: '1.5rem' }}>
+            Dropped by from a link or just poking around? Leave a quick hello for
+            everyone else who visits.
+          </p>
+        </>
       )}
 
-      {mode === 'cloudflare' && (
-        <div style={{ marginBottom: '1.25rem' }}>
-          <span className="pill pill-success">● connected to cloudflare kv</span>
-        </div>
-      )}
+      <div className="guestbook-grid">
+        <form className="guestbook-form" onSubmit={handleSubmit}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <h3 className="feature-card-title">Leave a note</h3>
+            <p className="feature-card-desc" style={{ fontSize: '13px', lineHeight: '20px' }}>
+              Say hello, share an anagram you found, or tell me what you&apos;re building.
+            </p>
+          </div>
 
-      <div className="guestbook-layout">
-        <form className="retro-card" onSubmit={handleSubmit}>
-          <h2 style={{ fontSize: '1.3rem', marginBottom: '1rem' }}>
-            Leave a note
-          </h2>
-
-          <div style={{ marginBottom: '0.85rem' }}>
-            <label htmlFor="gb-name" className="field-label">
-              your name
-            </label>
+          <label>
+            <span className="field-label">Your name</span>
             <input
-              id="gb-name"
+              id={embedded ? 'home-gb-name' : 'gb-name'}
               className="input"
               type="text"
               maxLength={40}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Aunt Linda"
+              placeholder="e.g. Clara from Portland"
               required
             />
-          </div>
+          </label>
 
-          <div style={{ marginBottom: '0.85rem' }}>
-            <label htmlFor="gb-message" className="field-label">
-              message ({280 - message.length} left)
-            </label>
+          <label>
+            <span className="field-label">
+              Message ({280 - message.length} left)
+            </span>
             <textarea
-              id="gb-message"
+              id={embedded ? 'home-gb-message' : 'gb-message'}
               className="textarea"
+              rows={3}
               maxLength={280}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Say hi, recommend a book, or brag about an anagram..."
+              placeholder="Write a short note..."
               required
             />
-          </div>
+          </label>
 
           {/* Hidden honeypot field to catch basic spam bots */}
           <div style={{ display: 'none' }} aria-hidden="true">
-            <label htmlFor="gb-website">Website</label>
+            <label htmlFor={embedded ? 'home-gb-website' : 'gb-website'}>Website</label>
             <input
-              id="gb-website"
+              id={embedded ? 'home-gb-website' : 'gb-website'}
               type="text"
               tabIndex={-1}
               autoComplete="off"
@@ -227,56 +222,58 @@ export function Guestbook() {
           </div>
 
           {error && (
-            <div
-              className="status-banner status-banner-error"
-              style={{ marginBottom: '0.85rem' }}
-            >
-              {error}
-            </div>
+            <div className="status-banner status-banner-error">{error}</div>
           )}
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%' }}
-            disabled={submitting || mode === 'loading'}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              paddingTop: '4px',
+            }}
           >
-            {submitting ? 'Signing...' : 'Sign Guestbook'}
-          </button>
+            <span className="section-meta" style={{ color: 'var(--secondary)' }}>
+              {mode === 'cloudflare'
+                ? 'stored in kv'
+                : mode === 'loading'
+                  ? 'connecting…'
+                  : 'local preview'}
+            </span>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting || mode === 'loading'}
+            >
+              {submitting ? 'Signing…' : 'Sign Guestbook'}
+            </button>
+          </div>
         </form>
 
-        <section aria-label="Guestbook entries">
-          <div className="section-header">
-            <h2>Recent Notes</h2>
-            <span className="pill">{entries.length} total</span>
-          </div>
-
+        <section aria-label="Guestbook entries" className="guestbook-entries">
           {mode === 'loading' ? (
-            <div className="retro-card">
-              <p style={{ margin: 0, color: 'var(--muted)' }}>
-                Loading guestbook...
-              </p>
+            <div className="guestbook-entry">
+              <p className="guestbook-message">Loading guestbook…</p>
             </div>
-          ) : entries.length === 0 ? (
-            <div className="retro-card">
-              <p style={{ margin: 0, color: 'var(--muted)' }}>
+          ) : visibleEntries.length === 0 ? (
+            <div className="guestbook-entry">
+              <p className="guestbook-message">
                 No notes yet—be the first to sign!
               </p>
             </div>
           ) : (
-            <div className="guestbook-entries">
-              {entries.map((entry) => (
-                <article key={entry.id} className="retro-card">
-                  <div className="guestbook-entry-header">
-                    <span className="guestbook-name">{entry.name}</span>
-                    <span className="guestbook-date">
-                      {formatTimestamp(entry.createdAt)}
-                    </span>
-                  </div>
-                  <p className="guestbook-message">{entry.message}</p>
-                </article>
-              ))}
-            </div>
+            visibleEntries.map((entry) => (
+              <article key={entry.id} className="guestbook-entry">
+                <header className="guestbook-entry-header">
+                  <h3 className="guestbook-name">{entry.name}</h3>
+                  <span className="guestbook-date">
+                    {formatTimestamp(entry.createdAt)}
+                  </span>
+                </header>
+                <p className="guestbook-message">{entry.message}</p>
+              </article>
+            ))
           )}
         </section>
       </div>

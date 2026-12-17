@@ -3,30 +3,30 @@ import { projects } from '../projects/registry';
 
 export function Projects() {
   return (
-    <div>
-      <p className="eyebrow">workshop</p>
-      <h1 style={{ fontSize: 'clamp(1.85rem, 4.5vw, 2.5rem)', marginBottom: '0.6rem' }}>
-        Little Web Apps
-      </h1>
-      <p style={{ color: 'var(--muted)', marginTop: 0, marginBottom: '1.75rem', maxWidth: '60ch' }}>
-        Small experiments and interactive tools built to run right in your
-        browser. New apps plug in via <code>src/projects/registry.ts</code>.
-      </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+      <header style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '62ch' }}>
+        <p className="eyebrow" style={{ margin: 0 }}>workshop · browser apps</p>
+        <h1 className="display-heading">Little Web Apps</h1>
+        <p className="hero-copy">
+          Small experiments and interactive tools built to run right in your
+          browser. New apps plug in via <code>src/projects/registry.ts</code>.
+        </p>
+      </header>
 
       <div className="card-grid">
         {projects.map((project) => (
           <article
             key={project.id}
-            className={`retro-card ${project.path ? 'retro-card-interactive' : ''}`}
-            style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}
+            className="editorial-card"
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
           >
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               <span
                 className={`pill ${
-                  project.status === 'live' ? 'pill-success' : 'pill-highlight'
+                  project.status === 'live' ? 'pill-sage' : 'pill-buttercream'
                 }`}
               >
-                {project.status === 'live' ? '● live' : '◌ slot ready'}
+                {project.status === 'live' ? '● live' : '◌ soon'}
               </span>
               {project.tags.map((tag) => (
                 <span key={tag} className="pill">
@@ -35,26 +35,22 @@ export function Projects() {
               ))}
             </div>
 
-            <h2 style={{ fontSize: '1.45rem' }}>{project.title}</h2>
-            <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.95rem' }}>
-              {project.description}
-            </p>
+            <h2 className="feature-card-title" style={{ fontSize: '22px' }}>
+              {project.title}
+            </h2>
+            <p className="feature-card-desc">{project.description}</p>
 
-            <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
-              {project.path ? (
+            <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
+              {project.href ? (
+                <a href={project.href} className="btn btn-primary">
+                  Open {project.title} →
+                </a>
+              ) : project.path ? (
                 <Link to={project.path} className="btn btn-primary">
                   Open {project.title} →
                 </Link>
               ) : (
-                <span
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.8rem',
-                    color: 'var(--muted)',
-                  }}
-                >
-                  ready when you are
-                </span>
+                <span className="section-meta">ready when you are</span>
               )}
             </div>
           </article>
