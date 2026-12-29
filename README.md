@@ -1,4 +1,4 @@
-# Personal Site — Musings, Little Web Apps & Guestbook
+# Personal Site — Musings & Little Web Apps
 
 A responsive React + TypeScript + Vite personal website styled with an understated warm pastel palette, configured for **Cloudflare Workers with Static Assets**.
 
@@ -8,10 +8,14 @@ A responsive React + TypeScript + Vite personal website styled with an understat
   ```bash
   npm run dev
   ```
-- **Full stack with local Cloudflare Worker + KV (`/api/guestbook`):**
+- **Full stack with local Cloudflare Worker + KV (`/api/*`):**
   ```bash
   npm run preview:cf
   ```
+
+## Design
+
+Start with [DESIGN.md](DESIGN.md).
 
 ## Adding Content
 
@@ -23,7 +27,7 @@ A responsive React + TypeScript + Vite personal website styled with an understat
 
 ## Deploying to Cloudflare Workers
 
-`wrangler.jsonc` is already wired to your `GUESTBOOK_KV` namespace (`personal-site-guestbook`).
+`wrangler.jsonc` is already wired to your `MUSINGS_KV` namespace.
 
 ### Option A — Deploy straight from your terminal
 ```bash

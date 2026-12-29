@@ -1,175 +1,186 @@
 import { Link } from 'react-router-dom';
-import { formatDate, musings } from '../lib/musings';
-import { LetterToy } from '../projects/letter-toy/LetterToy';
-import { Guestbook } from './Guestbook';
+import { ProjectGrid } from '../components/ProjectCard';
+import { estimateReadMinutes } from '../lib/musings';
+import { useMusings } from '../lib/musingsContext';
+import { usePageMeta } from '../lib/usePageMeta';
 
-function estimateReadMinutes(body: string): number {
-  const words = body.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
+function formatShortDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  const month = parsed.toLocaleDateString('en-US', { month: 'short' });
+  const day = String(parsed.getDate()).padStart(2, '0');
+  const year = String(parsed.getFullYear()).slice(-2);
+  return `${month} ${day} '${year}`;
 }
 
-const MUSING_CARD_THEMES = [
-  { hoverClass: 'feature-card-peach', pillClass: 'pill-sage' },
-  { hoverClass: 'feature-card-lavender', pillClass: 'pill-lavender' },
-  { hoverClass: 'feature-card-buttercream-hover', pillClass: 'pill-buttercream' },
+const ROW_HOVER_CLASSES = [
+  'musing-row-peach',
+  'musing-row-lavender',
+  'musing-row-buttercream',
 ];
 
 export function Home() {
-  const recentMusings = musings.slice(0, 3);
+  const { hasMusings, allMusings, linkedProjects } = useMusings();
+  usePageMeta();
 
   return (
-    <div className="home-stack">
-      {/* Hero / Intro */}
-      <section aria-labelledby="intro-heading" className="hero-section">
-        <div className="hero-badge">
-          <span className="status-dot" aria-hidden="true" />
-          <span>react · typescript · cloudflare workers</span>
-        </div>
+    <div className="home-editorial">
+      {/* Hero Landing Area */}
+      <section aria-labelledby="intro-heading" className="home-hero">
+        <div className="home-hero-grid">
+          <div className="home-hero-copy">
+            <h1 id="intro-heading" className="home-hero-title">
+              Hey, I&rsquo;m Kevin. Welcome to my corner of the web.
+            </h1>
 
-        <h1 id="intro-heading" className="display-heading">
-          A quiet corner for small browser apps, essays, and notes.
-        </h1>
+            <p className="home-hero-lead">
+              I&rsquo;m a builder based in San Francisco who loves making
+              playful little things for the browser, shooting 35mm film, and
+              jotting down thoughts along the way.
+            </p>
 
-        <p className="hero-copy">
-          I&apos;m Kevin Belleville. I like building lightweight client-side toys
-          that open in a blink, writing Markdown-driven musings, and keeping a
-          tiny live guestbook at the edge.
-        </p>
-      </section>
-
-      {/* Section 1: Client-side Browser Apps */}
-      <section id="apps" aria-labelledby="apps-heading" className="home-section">
-        <div className="section-bar">
-          <h2 id="apps-heading" className="section-heading">
-            Browser Apps
-          </h2>
-          <span className="section-meta">01 · client-side tools</span>
-        </div>
-
-        <LetterToy embedded />
-
-        <div className="three-col-grid">
-          <a
-            href="/photos/"
-            className="feature-card feature-card-buttercream"
-          >
-            <div className="feature-card-top">
-              <div className="feature-card-meta">
-                <span className="feature-card-kicker">darkroom</span>
-                <span
-                  className="pill"
-                  style={{
-                    background: 'var(--surface-container-lowest)',
-                    color: 'var(--on-surface)',
-                  }}
-                >
-                  4×6 &amp; polaroid
-                </span>
-              </div>
-              <h3 className="feature-card-title">Photos Roll</h3>
-              <p className="feature-card-desc">
-                Flip 4×6 and Polaroid prints, write notes on the front or back,
-                spread them across the desk, or slide 35mm negatives.
-              </p>
+            <div className="home-hero-actions">
+              <a href="#apps" className="hero-cta-primary">
+                explore projects ↓
+              </a>
+              {hasMusings && (
+                <a href="#musings" className="hero-cta-secondary">
+                  read musings ↓
+                </a>
+              )}
             </div>
-            <span className="feature-card-cta">
-              Open Film Envelopes <span aria-hidden="true">→</span>
-            </span>
-          </a>
+          </div>
 
-          <a
-            href="/phrase-chain/"
-            className="feature-card feature-card-peach"
-          >
-            <div className="feature-card-top">
-              <div className="feature-card-meta">
-                <span className="feature-card-kicker">daily puzzle</span>
-                <span className="pill pill-peach">word ladder</span>
+          <div className="home-hero-photo-col">
+            <figure className="hero-photo-frame">
+              <div className="hero-photo-viewport">
+                <img
+                  src="/images/hero-sf-fog.jpg"
+                  alt="Golden Gate Bridge in warm morning fog"
+                  className="hero-photo-img hero-drift"
+                />
               </div>
-              <h3 className="feature-card-title">Phrase Chain</h3>
-              <p className="feature-card-desc">
-                Bridge everyday words in five minutes where every adjacent pair
-                forms a common compound phrase.
-              </p>
-            </div>
-            <span className="feature-card-cta">
-              Play Phrase Chain <span aria-hidden="true">→</span>
-            </span>
-          </a>
-
-          <a
-            href="/redacted-chart/"
-            className="feature-card feature-card-lavender"
-          >
-            <div className="feature-card-top">
-              <div className="feature-card-meta">
-                <span className="feature-card-kicker">daily issue</span>
-                <span className="pill pill-lavender">data puzzle</span>
-              </div>
-              <h3 className="feature-card-title">Redacted Chart</h3>
-              <p className="feature-card-desc">
-                Study the curves, years, and magnitudes to un-redact the chart
-                headline, axis, and legend series.
-              </p>
-            </div>
-            <span className="feature-card-cta">
-              Play Redacted Chart <span aria-hidden="true">→</span>
-            </span>
-          </a>
+              <figcaption className="hero-photo-caption">
+                <span>morning fog · sf</span>
+                <span className="hero-photo-tag">35mm</span>
+              </figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 
-      {/* Section 2: Markdown-Driven Musings */}
-      <section id="musings" aria-labelledby="musings-heading" className="home-section">
-        <div className="section-bar">
-          <h2 id="musings-heading" className="section-heading">
-            Musings
+      {/* SECTION 01: Projects */}
+      <section
+        id="apps"
+        aria-labelledby="section-projects-heading"
+        className="editorial-section"
+      >
+        <div className="editorial-section-header">
+          <h2 id="section-projects-heading" className="editorial-section-title">
+            Projects
           </h2>
-          <Link to="/musings" className="section-meta" style={{ textDecoration: 'none' }}>
-            02 · markdown essays →
+          <Link to="/projects" className="editorial-section-note editorial-section-link">
+            all projects →
           </Link>
         </div>
 
-        <div className="three-col-grid">
-          {recentMusings.map((post, idx) => {
-            const theme = MUSING_CARD_THEMES[idx % MUSING_CARD_THEMES.length];
-            const mins = estimateReadMinutes(post.body);
-            return (
-              <Link
-                key={post.slug}
-                to={`/musings/${post.slug}`}
-                className={`feature-card ${theme.hoverClass}`}
-              >
-                <div className="feature-card-top">
-                  <div className="feature-card-meta">
-                    <span className="feature-card-kicker">{formatDate(post.date)}</span>
-                    <span className={`pill ${theme.pillClass}`}>{mins} min</span>
-                  </div>
-                  <h3 className="feature-card-title">{post.title}</h3>
-                  <p className="feature-card-desc">{post.summary}</p>
-                </div>
-                <span className="feature-card-cta">
-                  Read Musing <span aria-hidden="true">→</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+        <ProjectGrid projects={linkedProjects} headingLevel="h3" />
       </section>
 
-      {/* Section 3: Live Cloudflare KV Guestbook */}
-      <section id="guestbook" aria-labelledby="guestbook-heading" className="home-section">
-        <div className="section-bar">
-          <h2 id="guestbook-heading" className="section-heading">
-            Guestbook
+      {/* SECTION 02: Musings (hidden until at least one is published) */}
+      {hasMusings && (
+        <section
+          id="musings"
+          aria-labelledby="section-musings-heading"
+          className="editorial-section editorial-section-tight"
+        >
+          <div className="editorial-section-header">
+            <h2 id="section-musings-heading" className="editorial-section-title">
+              Musings
+            </h2>
+            <Link to="/musings" className="editorial-section-note editorial-section-link">
+              essays &amp; notes →
+            </Link>
+          </div>
+
+          <div id="musings-list" className="compact-musings-list">
+            {allMusings.map((post, idx) => {
+              const hoverClass = ROW_HOVER_CLASSES[idx % ROW_HOVER_CLASSES.length];
+              const mins = estimateReadMinutes(post.body);
+              const shortDate = formatShortDate(post.date);
+
+              return (
+                <Link
+                  key={post.slug}
+                  to={`/musings/${post.slug}`}
+                  className={`compact-musing-row ${hoverClass}`}
+                >
+                  <div className="compact-musing-left">
+                    <span className="compact-musing-date">{shortDate}</span>
+                    <span className="compact-musing-mobile-meta">
+                      {shortDate} · {mins} min
+                    </span>
+                    <span className="compact-musing-title">{post.title}</span>
+                  </div>
+                  <span className="compact-musing-mins">{mins} min</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* SECTION 03: About Me */}
+      <section
+        id="about"
+        aria-labelledby="section-about-heading"
+        className="editorial-section"
+      >
+        <div className="editorial-section-header">
+          <h2 id="section-about-heading" className="editorial-section-title">
+            About Me
           </h2>
-          <span className="section-meta">
-            <span className="status-dot" aria-hidden="true" />
-            <span>03 · cloudflare kv · live</span>
-          </span>
+          <span className="editorial-section-note">hello</span>
         </div>
 
-        <Guestbook embedded />
+        <div className="about-grid">
+          <div className="about-bio">
+            <p className="about-bio-primary">
+              I&rsquo;m Kevin Belleville, living and working in San Francisco.
+              Most weekends you&rsquo;ll find me wandering the city with a film
+              camera, hunting down a good cortado, or tinkering on a small
+              weekend project.
+            </p>
+            <p className="about-bio-secondary">
+              I keep this site as a quiet, unhurried place to share things
+              I&rsquo;m curious about—word games, travel maps, and occasional
+              notes on what I&rsquo;m learning.
+            </p>
+          </div>
+
+          <dl className="about-facts">
+            <div className="about-fact-row">
+              <dt>based in</dt>
+              <dd>San Francisco, CA</dd>
+            </div>
+            <div className="about-fact-row">
+              <dt>lately</dt>
+              <dd>35mm film &amp; espresso</dd>
+            </div>
+            <div className="about-fact-row">
+              <dt>enjoying</dt>
+              <dd>Coastal walks &amp; puzzles</dd>
+            </div>
+            <div className="about-fact-row about-fact-row-last">
+              <dt>say hi</dt>
+              <dd>
+                <a href="mailto:hello@kevinbelleville.com">
+                  hello@kevinbelleville.com
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </section>
     </div>
   );

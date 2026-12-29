@@ -1,63 +1,66 @@
 import { Link } from 'react-router-dom';
-import { formatDate, musings } from '../lib/musings';
+import { estimateReadMinutes, formatDate } from '../lib/musings';
+import { useMusings } from '../lib/musingsContext';
+import { usePageMeta } from '../lib/usePageMeta';
 
-function estimateReadMinutes(body: string): number {
-  const words = body.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
-}
+const INTRO = 'Short essays, notes, and stray thoughts.';
 
-const CARD_THEMES = [
-  { hoverClass: 'feature-card-peach', pillClass: 'pill-sage' },
-  { hoverClass: 'feature-card-lavender', pillClass: 'pill-lavender' },
-  { hoverClass: 'feature-card-buttercream-hover', pillClass: 'pill-buttercream' },
+const CARD_HOVER_CLASSES = [
+  'feature-card-peach',
+  'feature-card-lavender',
+  'feature-card-buttercream',
 ];
 
 export function Musings() {
+  const { allMusings, storageMode } = useMusings();
+  usePageMeta('Musings', INTRO);
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <header style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '62ch' }}>
-        <p className="eyebrow" style={{ margin: 0 }}>notebook · markdown essays</p>
+    <div className="page-stack">
+      <header className="page-header">
         <h1 className="display-heading">Musings</h1>
-        <p className="hero-copy">
-          Short essays, notes, and stray thoughts. To publish a new post, drop a{' '}
-          <code>.md</code> file into <code>src/content/musings/</code>.
-        </p>
+        <p className="hero-copy">{INTRO}</p>
       </header>
 
-      <div className="two-col-grid">
-        {musings.map((post, idx) => {
-          const theme = CARD_THEMES[idx % CARD_THEMES.length];
-          const mins = estimateReadMinutes(post.body);
-          return (
+      {storageMode === 'loading' ? (
+        <p className="section-meta" role="status">Loading…</p>
+      ) : allMusings.length === 0 ? (
+        <div className="editorial-card message-card">
+          <h2 className="feature-card-title">Nothing here just yet</h2>
+          <p className="feature-card-desc">
+            I haven&rsquo;t published any musings. In the meantime, have a play
+            with something I&rsquo;ve made.
+          </p>
+          <Link to="/projects" className="btn btn-primary">
+            See projects →
+          </Link>
+        </div>
+      ) : (
+        <div className="two-col-grid">
+          {allMusings.map((post, idx) => (
             <Link
               key={post.slug}
               to={`/musings/${post.slug}`}
-              className={`feature-card ${theme.hoverClass}`}
+              className={`feature-card ${CARD_HOVER_CLASSES[idx % CARD_HOVER_CLASSES.length]}`}
             >
               <div className="feature-card-top">
-                <div className="feature-card-meta">
-                  <span className="feature-card-kicker">{formatDate(post.date)}</span>
-                  <span className={`pill ${theme.pillClass}`}>{mins} min read</span>
-                </div>
+                <span className="section-meta">
+                  {formatDate(post.date)} · {estimateReadMinutes(post.body)} min read
+                </span>
                 <h2 className="feature-card-title">{post.title}</h2>
                 <p className="feature-card-desc">{post.summary}</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  {post.tags.map((tag) => (
-                    <span key={tag} className="pill">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-                <span className="feature-card-cta">
-                  Read Musing <span aria-hidden="true">→</span>
-                </span>
+              <div className="tag-row">
+                {post.tags.map((tag) => (
+                  <span key={tag} className="pill">
+                    {tag}
+                  </span>
+                ))}
               </div>
             </Link>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

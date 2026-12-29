@@ -8,10 +8,15 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "https://kevinbelleville.cloudflareaccess.com",
+    "ACCESS_AUD": "abc8a73aeda48319cad36c2afdfe69758a4f077e5597fa04c86a4f6a3de98abb"
+    // ACCESS_ALLOWED_EMAIL is a secret: npx wrangler secret put ACCESS_ALLOWED_EMAIL
+  },
   "kv_namespaces": [
     {
-      "binding": "GUESTBOOK_KV",
-      "id": "85a74fe34dbc4d1fa13c6653dd75eab5"
+      "binding": "MUSINGS_KV",
+      "id": "9e74da7b736d401eb69470aaff040bf2"
     }
   ],
   "routes": [

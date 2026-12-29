@@ -1,39 +1,80 @@
-# DESIGN.md — kevinbelleville.com (Claude / Warm Parchment Editorial)
+# Design: kevinbelleville.com
 
-Shared design system for **kevinbelleville.com** (`personal-site`) and **kevinbelleville.com/photos/** (`film-prints-app`), adapted from the Claude / Anthropic `DESIGN.md` aesthetic.
+The overview. Details live in:
 
-## 1. Visual Theme & Atmosphere
-A quiet, warm-canvas editorial interface inspired by quality archival parchment, thoughtful typography, and tactile printed artifacts. Avoid stark cold `#ffffff` or sterile slate grays—use tinted cream paper canvases, deep charcoal ink, hairline warm borders, and a restrained terracotta accent.
+- [Colors](docs/design/colors.md): palette, roles, contrast
+- [Components](docs/design/components.md): what each piece looks like and when to use it
+- [Mechanisms](docs/design/mechanisms.md): how navigation, content and interactions behave
 
-## 2. Color Palette & Roles
+`src/styles/global.css` is the source of truth. If a doc and the CSS disagree, fix the doc.
 
-| Role | Token | Hex | Usage |
-| :--- | :--- | :--- | :--- |
-| **Parchment Canvas** | `--bg` | `#faf9f5` | Primary page canvas across personal site & photo desk |
-| **Soft Surface** | `--bg-subtle` | `#f5f0e8` | Inputs, subtle pills, recessed panels, subtle desk gradient |
-| **Warm Card Surface** | `--surface-warm` | `#efe9de` | Hover states, grouped metadata strips, tactile containers |
-| **Crisp Paper Surface** | `--surface` | `#fffdf9` | Cards, modals, floating pills, 4×6 & Polaroid photo paper |
-| **Deep Ink** | `--ink-strong` | `#141413` | Primary headlines, primary CTA buttons, brand mark |
-| **Body Ink** | `--ink` | `#3d3d3a` | Paragraphs, primary UI text, labels |
-| **Muted Ink** | `--muted` | `#6c6a64` | Secondary captions, timestamps, mono metadata |
-| **Hairline Border** | `--border` | `#e6dfd8` | 1px dividers, card outlines, sticky header rule |
-| **Strong Border** | `--border-strong` | `#d8cfc4` | Interactive hover borders, active inputs |
-| **Primary Accent** | `--accent` | `#cc785c` | Links, active nav indicators, subtle editorial highlights |
-| **Accent Hover** | `--accent-hover` | `#a9583e` | Link hover, active terracotta controls |
-| **Accent Soft** | `--accent-soft` | `#f6e8e1` | Active pills, soft callouts, badge fills |
-| **Darkroom Surface** | `--darkroom` | `#141210` | Backlit lightbox mode for uncut 35mm Portra 400 negatives |
+## Idea
 
-## 3. Typography Rules
-- **Display / Headlines (`h1`, `h2`, `h3`, brand wordmark):** `Fraunces`, Georgia, serif — weight `600`–`700`, tight letter-spacing (`-0.02em`), line-height `1.2`.
-- **Body & Controls:** `Inter`, system sans — `16px` base (`14px`–`15px` compact UI), line-height `1.65`, `-webkit-font-smoothing: antialiased`.
-- **Metadata / Lab Stamps / Counters:** `IBM Plex Mono`, `JetBrains Mono`, monospace — uppercase small tracking (`0.12em`–`0.16em`), `tabular-nums`.
+A quiet, warm notebook. Paper tones, a bookish serif, one terracotta accent. The projects supply the personality; the site around them stays calm.
 
-## 4. Layout, Geometry & Elevation
-- **Shared Top Navigation:** Sticky translucent parchment bar (`rgba(250, 249, 245, 0.88)` + `backdrop-filter: blur(12px)` + `1px solid #e6dfd8`) with the `* kevin.web` serif wordmark on the left and clean lowercase links (`home`, `musings`, `projects`, `photos`, `guestbook`).
-- **Borders & Radii:** Prefer crisp `1px solid #e6dfd8` hairline borders and surface tone shifts over heavy drop shadows. Cards use `14px` radius, interactive controls `8px`–`10px`, pills `9999px`.
-- **Tactile Exceptions:** Physical 4×6 prints, Polaroids, Kraft envelopes, and the backlit darkroom Film Reel retain realistic paper/film depth so the photos stay the centerpiece.
+## Principles
 
-## 5. Do's and Don'ts
-- **Do** use warm parchment (`#faf9f5`) and terracotta (`#cc785c`) consistently across both Workers so navigating between `/` and `/photos/` feels seamless.
-- **Do** use standard `<a href="/photos/">` and `<a href="/">` links across the Worker boundary between `personal-site` and `film-prints-app`.
-- **Don't** introduce cold neon blues, generic purple gradients, or heavy black outlines.
+1. **Show the real thing.** Projects use real screenshots, not decorative drawings.
+2. **No dead ends.** Never link to an empty section. Every empty or missing page offers a way onward.
+3. **Speak to visitors.** No storage names, file formats, slugs or build details on public pages.
+4. **One accent.** Terracotta marks links, primary actions and the current page. Pastels are for backgrounds and hover.
+5. **Everyone can play.** Anything that can be dragged can also be tapped and used from a keyboard.
+
+## Typography
+
+| Family | Token | Used for |
+| :-- | :-- | :-- |
+| Fraunces | `--font-serif` | Headings, wordmark, letter tiles, quotes |
+| Inter | `--font-sans` | Body text, navigation, buttons, form labels |
+| IBM Plex Mono | `--font-mono` | Dates, tags, captions, hero buttons, word chips |
+
+| Role | Desktop | Phone |
+| :-- | :-- | :-- |
+| Page title (`.display-heading`, `.home-hero-title`) | 44/50 | 30/36 |
+| Message title (`.section-heading`) | 32/38 | 24/30 |
+| Featured project title | 28/34 | 24/30 |
+| Section title (`.editorial-section-title`) | 24/30 | same |
+| Card title | 20/28 | same |
+| Article text | 17/28 | same |
+| Page intro (`.hero-copy`) | 17/28 | 15/24 |
+| Body and card text | 15/24 | same |
+| Navigation, buttons, card links | 14/20 | same; menu links 16 |
+| Metadata, tags, captions | 13 | same |
+
+13px is the floor for text people need to read. The only exceptions are the letter tiles' corner numbers (11px) and the alphabet tracker and a few admin details (12px).
+
+## Layout
+
+- Content is at most 1024px wide (`--max-width`), with 32px side padding, or 16px on phones.
+- One breakpoint: below 768px, grids become one column and the menu collapses.
+- Articles are at most 65 characters wide.
+- Homepage sections are 48px apart, or 36px on phones.
+
+## Shape and depth
+
+| Token | Value | Used for |
+| :-- | :-- | :-- |
+| `--radius-sm` | 6px | Hero buttons, list rows |
+| `--radius` | 10px | Buttons, fields, project images |
+| `--radius-md` | 12px | Letter tiles, inner panels |
+| `--radius-lg` | 16px | Cards |
+| `9999px` | full | Tags, chips, menu button |
+
+Separate things with a 1px `--outline-variant` line or a shift in paper tone. Shadows stay barely visible, except on the tile being dragged.
+
+## Motion
+
+- Color changes take 120ms.
+- The hero photo drifts slowly over 14 seconds, and stops for people who prefer reduced motion.
+- Avoid adding other ambient motion.
+
+## Voice
+
+First person, plain and friendly. Link labels say what happens: "Play today's puzzle", not a web address. Hero buttons and small section notes are lowercase; headings and navigation use capitals.
+
+## Avoid
+
+- A second accent color, cold blues or heavy black outlines
+- Pure white as a page background (white is for cards and fields)
+- One-off inline styles; use an existing class or add one
+- Labeling a generated image as a photograph

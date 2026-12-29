@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { usePageMeta } from '../../lib/usePageMeta';
 import {
   ALPHABET,
   analyzePangram,
@@ -52,23 +53,32 @@ function reorder<T>(items: T[], fromIndex: number, toIndex: number): T[] {
   return next;
 }
 
-export function LetterToy({ embedded = false }: { embedded?: boolean }) {
+function tileName(char: string): string {
+  return char === ' ' ? 'space' : char.toUpperCase();
+}
+
+export function LetterToy() {
+  usePageMeta(
+    'Letter Scrambler',
+    'Rearrange the letters of any word or phrase to find anagrams, palindromes, and pangrams.',
+  );
+
   const [sourceText, setSourceText] = useState('LANTERNS');
   const [tiles, setTiles] = useState<Tile[]>(() => textToTiles('LANTERNS'));
-  const [customSeedInput, setCustomSeedInput] = useState('');
   const [uppercase, setUppercase] = useState(true);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [showAnagrams, setShowAnagrams] = useState(false);
   const [pinned, setPinned] = useState<string[]>([]);
+  const [announcement, setAnnouncement] = useState('');
+
+  const trayRef = useRef<HTMLDivElement>(null);
+  const refocusTileId = useRef<string | null>(null);
 
   const tilesRef = useRef(tiles);
   tilesRef.current = tiles;
 
-  const currentText = useMemo(
-    () => tiles.map((t) => t.char).join(''),
-    [tiles]
-  );
+  const currentText = useMemo(() => tiles.map((t) => t.char).join(''), [tiles]);
 
   const displayText = uppercase
     ? currentText.toUpperCase()
@@ -77,11 +87,8 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
   const pangram = useMemo(() => analyzePangram(currentText), [currentText]);
   const anagrams = useMemo(() => findAnagrams(currentText), [currentText]);
   const otherAnagrams = useMemo(
-    () =>
-      anagrams.filter(
-        (word) => word !== lettersOnly(currentText)
-      ),
-    [anagrams, currentText]
+    () => anagrams.filter((word) => word !== lettersOnly(currentText)),
+    [anagrams, currentText],
   );
   const currentIsWord = useMemo(() => isKnownWord(currentText), [currentText]);
   const palindrome = useMemo(() => isPalindrome(currentText), [currentText]);
@@ -114,7 +121,9 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
   function handleSortAlpha() {
     setSelectedIndex(null);
     setTiles((prev) =>
-      [...prev].sort((a, b) => a.char.toLowerCase().localeCompare(b.char.toLowerCase()))
+      [...prev].sort((a, b) =>
+        a.char.toLowerCase().localeCompare(b.char.toLowerCase()),
+      ),
     );
   }
 
@@ -132,7 +141,7 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
       const arranged: Tile[] = [];
       for (const ch of normalized) {
         const idx = pool.findIndex(
-          (tile) => tile.char.toLowerCase() === ch.toLowerCase()
+          (tile) => tile.char.toLowerCase() === ch.toLowerCase(),
         );
         if (idx !== -1) {
           arranged.push(pool.splice(idx, 1)[0]);
@@ -149,9 +158,60 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
     setPinned((prev) => (prev.includes(label) ? prev : [label, ...prev]));
   }
 
+  /** First tile picked is held; picking a second one swaps the two. */
+  function activateTile(tileId: string) {
+    const index = tiles.findIndex((t) => t.id === tileId);
+    if (index === -1) return;
+
+    if (selectedIndex === null) {
+      setSelectedIndex(index);
+      setAnnouncement(
+        `${tileName(tiles[index].char)} picked. Choose another tile to swap.`,
+      );
+      return;
+    }
+
+    setSelectedIndex(null);
+    if (selectedIndex === index) {
+      setAnnouncement(`${tileName(tiles[index].char)} released.`);
+      return;
+    }
+
+    const next = [...tiles];
+    [next[selectedIndex], next[index]] = [next[index], next[selectedIndex]];
+    refocusTileId.current = tileId;
+    setTiles(next);
+    setAnnouncement(
+      `Swapped ${tileName(tiles[selectedIndex].char)} and ${tileName(tiles[index].char)}.`,
+    );
+  }
+
+  function handleTileKeyDown(event: React.KeyboardEvent, index: number) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const target = event.key === 'ArrowLeft' ? index - 1 : index + 1;
+    if (target < 0 || target >= tiles.length) return;
+
+    refocusTileId.current = tiles[index].id;
+    setSelectedIndex(null);
+    setTiles(reorder(tiles, index, target));
+    setAnnouncement(
+      `${tileName(tiles[index].char)} moved to position ${target + 1} of ${tiles.length}.`,
+    );
+  }
+
+  // Reordering can move the focused tile in the DOM, which drops focus.
+  useLayoutEffect(() => {
+    if (!refocusTileId.current) return;
+    trayRef.current
+      ?.querySelector<HTMLElement>(`[data-tile-id="${refocusTileId.current}"]`)
+      ?.focus();
+    refocusTileId.current = null;
+  }, [tiles]);
+
   function handleTilePointerDown(
     event: React.PointerEvent<HTMLButtonElement>,
-    tile: Tile
+    tile: Tile,
   ) {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     event.preventDefault();
@@ -181,7 +241,7 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
       if (isActive) {
         const elements = document.elementsFromPoint(
           event.clientX,
-          event.clientY
+          event.clientY,
         );
         for (const el of elements) {
           const tileEl = (el as HTMLElement).closest?.('[data-tile-index]');
@@ -196,7 +256,7 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
 
         if (overIndex !== null) {
           const currentIndex = tilesRef.current.findIndex(
-            (t) => t.id === drag.tileId
+            (t) => t.id === drag.tileId,
           );
           if (currentIndex !== -1 && currentIndex !== overIndex) {
             setTiles((prev) => reorder(prev, currentIndex, overIndex!));
@@ -213,7 +273,7 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
               active: isActive,
               overIndex,
             }
-          : null
+          : null,
       );
     }
 
@@ -222,24 +282,7 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
 
       // Short tap without drag triggers tap-to-swap for easy mobile/keyboardless play.
       if (!drag.active) {
-        const clickedIdx = tilesRef.current.findIndex(
-          (t) => t.id === drag.tileId
-        );
-        if (clickedIdx !== -1) {
-          setSelectedIndex((prevSelected) => {
-            if (prevSelected === null) return clickedIdx;
-            if (prevSelected === clickedIdx) return null;
-            setTiles((prevTiles) => {
-              const copy = [...prevTiles];
-              [copy[prevSelected], copy[clickedIdx]] = [
-                copy[clickedIdx],
-                copy[prevSelected],
-              ];
-              return copy;
-            });
-            return null;
-          });
-        }
+        if (event.type === 'pointerup') activateTile(drag.tileId);
       } else {
         setSelectedIndex(null);
       }
@@ -257,64 +300,45 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
     };
   }, [drag]);
 
-  const visiblePresets = embedded ? PRESETS.slice(0, 3) : PRESETS;
-
   return (
     <div>
-      {!embedded && (
-        <>
-          <div style={{ marginBottom: '1rem' }}>
-            <Link to="/projects" className="back-link">
-              ← All Projects
-            </Link>
-          </div>
-
-          <p className="eyebrow">demo web toy · client-side</p>
-          <h1 className="display-heading" style={{ marginBottom: '0.5rem' }}>
-            Letter Scrambler
-          </h1>
-          <p className="hero-copy" style={{ marginBottom: '1.5rem' }}>
-            Type any word or phrase, then drag the serif tiles around (or tap two
-            tiles to swap) to uncover anagrams, palindromes, and pangrams.
-          </p>
-        </>
-      )}
+      <header className="page-header toy-header">
+        <Link to="/projects" className="back-link">
+          ← All Projects
+        </Link>
+        <h1 className="display-heading">Letter Scrambler</h1>
+        <p id="tile-help" className="hero-copy">
+          Drag the tiles, or tap two to swap them, to find anagrams,
+          palindromes, and pangrams. On a keyboard, use the arrow keys to move a
+          tile and Enter to pick one.
+        </p>
+      </header>
 
       <article className="letter-stage">
-        <header className="scrambler-header">
-          <div style={{ maxWidth: '36rem' }}>
-            <div className="scrambler-title-row">
-              <h3 className="scrambler-title">Letter Scrambler</h3>
-              <span className="pill pill-lavender">anagrams &amp; pangrams</span>
-            </div>
-            <p className="feature-card-desc">
-              Drag and drop the bold-serif letter tiles—or tap two tiles to swap—to uncover anagrams and test pangram seeds.
-            </p>
-          </div>
-
-          <div className="seed-pills" role="group" aria-label="Preset word seeds">
-            {visiblePresets.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                className={
-                  sourceText.toUpperCase() === preset.value.toUpperCase()
-                    ? 'seed-pill is-active'
-                    : 'seed-pill'
-                }
-                onClick={() => loadText(preset.value)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </header>
+        <div className="seed-pills" role="group" aria-label="Preset word seeds">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              className={
+                sourceText.toUpperCase() === preset.value.toUpperCase()
+                  ? 'seed-pill is-active'
+                  : 'seed-pill'
+              }
+              onClick={() => loadText(preset.value)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
 
         <div className="tile-well">
           <div
+            ref={trayRef}
             className="tile-tray"
-            aria-label="Draggable letter tiles"
-            role="list"
+            role="group"
+            aria-label="Letter tiles"
+            aria-describedby="tile-help"
           >
             {tiles.length === 0 ? (
               <span className="section-meta">
@@ -340,8 +364,8 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
                   <button
                     key={tile.id}
                     type="button"
-                    role="listitem"
                     data-tile-index={index}
+                    data-tile-id={tile.id}
                     className={[
                       'letter-tile',
                       isSpace ? 'is-space' : '',
@@ -352,24 +376,34 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
                       .filter(Boolean)
                       .join(' ')}
                     onPointerDown={(e) => handleTilePointerDown(e, tile)}
-                    aria-label={isSpace ? 'space tile' : `letter ${label}`}
+                    onClick={(e) => {
+                      // Pointer taps are handled on pointerup; detail is 0 for
+                      // keyboard and screen reader activation.
+                      if (e.detail === 0) activateTile(tile.id);
+                    }}
+                    onKeyDown={(e) => handleTileKeyDown(e, index)}
+                    aria-pressed={isSelected}
+                    aria-label={`${tileName(tile.char)}, position ${index + 1} of ${tiles.length}`}
                   >
                     <span>{label}</span>
-                    {!isSpace && <span className="tile-index">{index + 1}</span>}
+                    {!isSpace && (
+                      <span className="tile-index">{index + 1}</span>
+                    )}
                   </button>
                 );
               })
             )}
           </div>
 
+          <p className="visually-hidden" role="status">
+            {announcement}
+          </p>
+
           <div className="tile-stats-bar">
             <div className="current-word-pill">
-              <span style={{ color: 'var(--on-surface-variant)' }}>current:</span>
-              <span style={{ color: 'var(--on-surface)', fontWeight: 500, letterSpacing: '0.06em' }}>
-                {displayText || '—'}
-              </span>
+              current: <strong>{displayText || '—'}</strong>
             </div>
-            <span className="section-meta" style={{ color: 'var(--secondary)' }}>
+            <span className="section-meta">
               {tiles.length} tiles · {pangram.uniqueCount} unique letters
             </span>
             {currentIsWord && (
@@ -379,50 +413,31 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
               <span className="pill pill-accent">⇄ palindrome</span>
             )}
             {pangram.isPerfectPangram ? (
-              <span className="pill pill-buttercream">★ perfect 26-letter pangram</span>
+              <span className="pill pill-buttercream">
+                ★ perfect 26-letter pangram
+              </span>
             ) : pangram.isPangram ? (
-              <span className="pill pill-buttercream">★ full pangram (26/26)</span>
+              <span className="pill pill-buttercream">
+                ★ full pangram (26/26)
+              </span>
             ) : null}
           </div>
         </div>
 
         <footer className="scrambler-footer">
-          <form
-            className="seed-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (customSeedInput.trim()) {
-                loadText(customSeedInput.trim());
-                setCustomSeedInput('');
-              }
-            }}
-          >
-            <label style={{ flex: 1, minWidth: '180px' }}>
-              <span className="field-label">Custom seed</span>
-              <input
-                id={embedded ? 'home-custom-seed' : 'word-input'}
-                className="input"
-                type="text"
-                maxLength={64}
-                value={embedded ? customSeedInput : sourceText}
-                onChange={(e) => {
-                  if (embedded) {
-                    setCustomSeedInput(e.target.value);
-                  } else {
-                    loadText(e.target.value);
-                  }
-                }}
-                placeholder="Type a word (e.g. MEADOWS)"
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-            {embedded && (
-              <button type="submit" className="btn">
-                Load Word
-              </button>
-            )}
-          </form>
+          <label className="seed-field">
+            <span className="field-label">Your letters</span>
+            <input
+              className="input"
+              type="text"
+              maxLength={64}
+              value={sourceText}
+              onChange={(e) => loadText(e.target.value)}
+              placeholder="Type a word (e.g. MEADOWS)"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
 
           <div className="letter-controls">
             <button
@@ -441,155 +456,148 @@ export function LetterToy({ embedded = false }: { embedded?: boolean }) {
             >
               Sort A–Z
             </button>
-            {!embedded && (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={handleReverse}
-                  disabled={tiles.length < 2}
-                >
-                  Reverse
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={handleReset}
-                  disabled={tiles.length === 0}
-                >
-                  Reset
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => setUppercase((u) => !u)}
-                >
-                  {uppercase ? 'aa' : 'AA'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-highlight"
-                  onClick={handlePin}
-                  disabled={!displayText.trim()}
-                >
-                  + Pin
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleReverse}
+              disabled={tiles.length < 2}
+            >
+              Reverse
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleReset}
+              disabled={tiles.length === 0}
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setUppercase((u) => !u)}
+            >
+              {uppercase ? 'Lowercase' : 'Uppercase'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-highlight"
+              onClick={handlePin}
+              disabled={!displayText.trim()}
+            >
+              + Pin
+            </button>
           </div>
         </footer>
 
-        {!embedded && (
-          <>
-            <div className="inspector-grid">
-              <div className="inspector-panel">
-                <h3>
-                  <span>Pangram Tracker</span>
-                  <span className="pill pill-highlight">
-                    {pangram.uniqueCount} / 26
-                  </span>
-                </h3>
-                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
-                  {pangram.isPerfectPangram
-                    ? 'Every letter A–Z used exactly once!'
-                    : pangram.isPangram
-                      ? `All 26 letters covered in ${pangram.totalLetters} letters.`
-                      : `Missing ${pangram.missingLetters.length} letter${
-                          pangram.missingLetters.length === 1 ? '' : 's'
-                        } for a pangram.`}
-                </p>
-                <div className="alphabet-strip" aria-label="Alphabet coverage">
-                  {ALPHABET.map((letter) => (
-                    <span
-                      key={letter}
-                      className={
-                        pangram.usedLetters.has(letter)
-                          ? 'alpha-cell is-used'
-                          : 'alpha-cell'
-                      }
-                    >
-                      {letter}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="inspector-panel">
-                <h3>
-                  <span>Anagrams</span>
-                  <span className="pill">
-                    {otherAnagrams.length} {otherAnagrams.length === 1 ? 'match' : 'matches'}
-                  </span>
-                </h3>
-
-                {otherAnagrams.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--muted)' }}>
-                    No single-word anagrams in the built-in word list for these
-                    exact letters—try words like <strong>LISTEN</strong>,{' '}
-                    <strong>HEART</strong>, or <strong>TRIANGLE</strong>!
-                  </p>
-                ) : (
-                  <div>
-                    <div style={{ marginBottom: '0.65rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => setShowAnagrams((s) => !s)}
-                      >
-                        {showAnagrams
-                          ? 'Hide hints'
-                          : `Reveal ${otherAnagrams.length} hint${otherAnagrams.length === 1 ? '' : 's'}`}
-                      </button>
-                    </div>
-
-                    {showAnagrams && (
-                      <div className="chip-list">
-                        {otherAnagrams.map((word) => (
-                          <button
-                            key={word}
-                            type="button"
-                            className="word-chip"
-                            onClick={() => applyArrangement(word)}
-                            title="Click to arrange tiles into this word"
-                          >
-                            {uppercase ? word.toUpperCase() : word}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+        <div className="inspector-grid">
+          <div className="inspector-panel">
+            <h3>
+              <span>Pangram Tracker</span>
+              <span className="pill pill-highlight">
+                {pangram.uniqueCount} / 26
+              </span>
+            </h3>
+            <p className="inspector-note">
+              {pangram.isPerfectPangram
+                ? 'Every letter A–Z used exactly once!'
+                : pangram.isPangram
+                  ? `All 26 letters covered in ${pangram.totalLetters} letters.`
+                  : `Missing ${pangram.missingLetters.length} letter${
+                      pangram.missingLetters.length === 1 ? '' : 's'
+                    } for a pangram.`}
+            </p>
+            <div className="alphabet-strip" aria-label="Alphabet coverage">
+              {ALPHABET.map((letter) => (
+                <span
+                  key={letter}
+                  className={
+                    pangram.usedLetters.has(letter)
+                      ? 'alpha-cell is-used'
+                      : 'alpha-cell'
+                  }
+                >
+                  {letter}
+                </span>
+              ))}
             </div>
+          </div>
 
-            {pinned.length > 0 && (
-              <div className="inspector-panel">
-                <h3>
-                  <span>Pinned Arrangements</span>
+          <div className="inspector-panel">
+            <h3>
+              <span>Anagrams</span>
+              <span className="pill">
+                {otherAnagrams.length}{' '}
+                {otherAnagrams.length === 1 ? 'match' : 'matches'}
+              </span>
+            </h3>
+
+            {otherAnagrams.length === 0 ? (
+              <p className="inspector-note">
+                No single-word anagrams in the built-in word list for these
+                exact letters—try words like <strong>LISTEN</strong>,{' '}
+                <strong>HEART</strong>, or <strong>TRIANGLE</strong>!
+              </p>
+            ) : (
+              <div>
+                <div className="hint-toggle">
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => setPinned([])}
+                    onClick={() => setShowAnagrams((s) => !s)}
                   >
-                    Clear
+                    {showAnagrams
+                      ? 'Hide hints'
+                      : `Reveal ${otherAnagrams.length} hint${otherAnagrams.length === 1 ? '' : 's'}`}
                   </button>
-                </h3>
-                <div className="chip-list">
-                  {pinned.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className="word-chip"
-                      onClick={() => loadText(item)}
-                      title="Load this pinned arrangement"
-                    >
-                      {item}
-                    </button>
-                  ))}
                 </div>
+
+                {showAnagrams && (
+                  <div className="chip-list">
+                    {otherAnagrams.map((word) => (
+                      <button
+                        key={word}
+                        type="button"
+                        className="word-chip"
+                        onClick={() => applyArrangement(word)}
+                        title="Click to arrange tiles into this word"
+                      >
+                        {uppercase ? word.toUpperCase() : word}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </>
+          </div>
+        </div>
+
+        {pinned.length > 0 && (
+          <div className="inspector-panel">
+            <h3>
+              <span>Pinned Arrangements</span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setPinned([])}
+              >
+                Clear
+              </button>
+            </h3>
+            <div className="chip-list">
+              {pinned.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="word-chip"
+                  onClick={() => loadText(item)}
+                  title="Load this pinned arrangement"
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </article>
 
