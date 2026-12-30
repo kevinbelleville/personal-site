@@ -6,12 +6,21 @@ Styles are in `src/styles/global.css`. Shared React components are in `src/compo
 
 - Stays at the top while scrolling: 61px tall, translucent paper with a hairline below.
 - Terracotta dot and the `kevinbelleville.com` wordmark on the left; Projects, Musings and About on the right.
-- The current page is terracotta and marked with `aria-current`.
+- The current page is terracotta and marked with `aria-current`. On the homepage, the link for the section on screen is highlighted, and underlined on terracotta, where color alone doesn't show.
+- On the homepage it is solid and takes the color of the section behind it.
 - Below 768px the links move into a drawer behind a labeled "Menu" button.
 
 ## Footer (`Layout.tsx`)
 
 Copyright, city and a thank-you. The middle dot is a deliberately quiet link to `/admin`.
+
+## Homepage section (`.home-section`)
+
+- At least one full screen tall. Taller content grows the section.
+- Holds a `.home-section-tint` (its sheet of color) and a `.home-section-inner` (its content, at the normal page width).
+- Needs an `id` and a `data-section` for its colors.
+- Only the color and height are special. Type, buttons and cards are the same as everywhere else.
+- The last section leaves room for the footer, so both fit on one screen.
 
 ## Project card (`ProjectCard.tsx`)
 
@@ -19,6 +28,7 @@ Use `ProjectGrid`; it is the only way projects are listed.
 
 - **Contents:** 16:10 image, title, description, link label. The whole card is one link.
 - **Featured:** with an odd number of projects, the first is full width with its image beside the text, so the grid never has a gap.
+- **Homepage on laptop-height screens (up to 1040px):** the smaller cards put text beside the image, so every project fits on one screen.
 - **Detailed:** `/projects` shows the long description and tags. The homepage shows the tagline.
 - **Hover:** terracotta image border and title, underlined link label.
 - **Arrows:** `→` stays in this tab, `↗` opens a new one (also announced to screen readers).

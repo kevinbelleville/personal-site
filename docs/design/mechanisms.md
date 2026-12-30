@@ -16,10 +16,24 @@ Phrase Chain and Redacted Chart share the domain but are separate apps, as are A
 
 ## Navigation and scrolling
 
-- Projects and Musings open pages. About scrolls to its homepage section.
+- Projects, Musings and About all scroll to their homepage section. `/projects` and `/musings` open from the link beside each section heading.
 - New pages start at the top. Back and forward restore the earlier position.
-- Section links wait for content to load, then stop 84px from the top so the header doesn't cover the heading.
+- Section links wait for content to load, then scroll until the section fills the screen.
 - `.site-shell` must use `overflow-x: clip`. With `hidden`, the header stops sticking.
+
+## Homepage sections (`src/lib/useSectionScroll.ts`)
+
+| Input | Behavior |
+| :-- | :-- |
+| Mouse wheel, trackpad, arrow and page keys | One flick or press glides one section |
+| Section links | Glide to that section; from another page, open directly on it |
+| Touch | The browser's own scroll snapping |
+| Reduced motion | Normal scrolling: no snapping or glides |
+
+- The glide is a spring: it eases in, lands softly and keeps its speed when you reverse. `STIFFNESS` sets how fast it lands.
+- Trackpad momentum after a flick is ignored. Only a clear rise in speed counts as the next flick.
+- Sections taller than the screen scroll normally until their edge.
+- The color blend is the only effect. Each section has a screen-sized sheet of color, and only its opacity changes while scrolling, which keeps it smooth. Don't animate the page background or the content instead.
 
 ## Musings visibility
 

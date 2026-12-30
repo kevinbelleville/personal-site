@@ -33,6 +33,9 @@
   --outline: #88726d;
   --outline-variant: #d2c4ba;
 
+  --terracotta-light: #d08a72;
+  --on-terracotta-light: #3b1a0e;
+
   --peach-wash: #ffede4;
   --on-peach-wash: #392e28;
   --lavender-wash: #f4effc;
@@ -1194,16 +1197,116 @@ h4 {
   }
 }
 
-.home-editorial {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
+/* Full-screen Homepage Sections (behavior: src/lib/useSectionScroll.ts) */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  html.snap-sections {
+    scroll-snap-type: y mandatory;
+  }
+}
+
+.is-home .site-header {
+  position: fixed;
+  inset-inline: 0;
+  backdrop-filter: none;
+  transition: border-color 250ms ease-out;
+}
+
+.is-home .site-main {
+  max-width: none;
+  padding: 0;
+}
+
+.is-home .site-footer {
+  background: transparent;
+  scroll-snap-align: end;
+}
+
+.home-section {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* The last section shares its screen with the footer. */
+.home-section:last-child {
+  min-height: calc(100vh - var(--footer-height, 0px));
+  min-height: calc(100svh - var(--footer-height, 0px));
+}
+
+/* One screen-sized sheet of color per section, stacked behind all content. */
+.home-section-tint {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  background: var(--section-bg);
+  opacity: 0;
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.home-section-inner {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 85px 32px 32px;
+}
+
+/* Section Colors: redefining the tokens recolors everything inside */
+[data-section='intro'] {
+  --section-bg: var(--surface);
+}
+
+[data-section='apps'] {
+  --section-bg: var(--terracotta-light);
+  --primary: var(--on-surface);
+  --on-primary-container: var(--on-surface);
+  --on-surface-variant: var(--on-terracotta-light);
+  --outline-variant: #ac6852;
+}
+
+[data-section='musings'] {
+  --section-bg: var(--lavender-wash);
+}
+
+[data-section='about'] {
+  --section-bg: #211a14;
+  --surface-container-low: #2b221b;
+  --surface-container-lowest: #2b221b;
+  --on-surface: #faf6f0;
+  --on-surface-variant: #d2c4ba;
+  --outline-variant: #55433e;
+  --primary: #ffede4;
+  --on-primary-container: #ffffff;
+  --peach-wash: #3d3027;
+  --on-peach-wash: #faf6f0;
+}
+
+/* Color alone doesn't show the current link on terracotta. */
+[data-section='apps'] .nav-link.active {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+/* Laptop-height screens: the smaller project cards put text beside the image so all fit. */
+@media (min-width: 768px) and (max-height: 1040px) {
+  .home-section .project-grid {
+    gap: 32px;
+  }
+
+  .home-section .project-card:not(.is-featured) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+  }
 }
 
 /* Split Hero */
-.home-hero {
-  padding: 16px 0 8px;
-}
 
 .home-hero-grid {
   display: grid;
@@ -1328,18 +1431,6 @@ h4 {
 }
 
 /* Editorial Sections */
-/* Offset clears the 61px sticky header. */
-.editorial-section {
-  scroll-margin-top: 84px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.editorial-section-tight {
-  gap: 14px;
-}
-
 .editorial-section-header {
   display: flex;
   align-items: baseline;
@@ -1347,6 +1438,7 @@ h4 {
   gap: 12px;
   border-bottom: 1px solid var(--outline-variant);
   padding-bottom: 6px;
+  margin-bottom: 24px;
 }
 
 .editorial-section-title {
@@ -1999,12 +2091,8 @@ h4 {
 
 /* Mobile Responsive Refinements */
 @media (max-width: 767px) {
-  .home-editorial {
-    gap: 36px;
-  }
-
-  .home-hero {
-    padding: 4px 0 0;
+  .home-section-inner {
+    padding: 85px 16px 32px;
   }
 
   .home-hero-grid {

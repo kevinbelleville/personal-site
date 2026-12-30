@@ -31,6 +31,19 @@ Backgrounds only. Each has a matching text color.
 
 Lists of musings rotate peach, lavender and buttercream on hover.
 
+## Homepage sections
+
+Each homepage section has one background, set by `--section-bg` under `[data-section='…']`. The same rule redefines the text tokens, so cards, links, the header and the footer recolor themselves.
+
+| Section | Background | Text |
+| :-- | :-- | :-- |
+| Intro | `--surface` | Standard |
+| Projects | `--terracotta-light` `#d08a72` | `--on-surface`, `--on-terracotta-light` `#3b1a0e` |
+| Musings | `--lavender-wash` | Standard |
+| About | `#211a14`, panels `#2b221b` | `#faf6f0`, `#d2c4ba` |
+
+Never put white text on `--terracotta-light`: it only reaches 2.8.
+
 ## Contrast
 
 Measured ratios. WCAG AA needs 4.5 for normal text and 3 for control outlines.
@@ -41,6 +54,9 @@ Measured ratios. WCAG AA needs 4.5 for normal text and 3 for control outlines.
 | `--on-surface-variant` on `--surface` | 8.6 | Pass |
 | White on `--primary` | 6.6 | Pass |
 | `--primary` on `--surface` | 6.1 | Pass |
+| `--on-surface` on `--terracotta-light` | 6.2 | Pass |
+| `--on-terracotta-light` on `--terracotta-light` | 5.6 | Pass |
+| `#d2c4ba` on `#211a14` | 10.1 | Pass |
 | `--outline` on `--surface` | 4.2 | Borders only, not normal text |
 | `--outline-variant` on white | 1.7 | Decorative lines only |
 
@@ -48,8 +64,8 @@ Measured ratios. WCAG AA needs 4.5 for normal text and 3 for control outlines.
 
 ## Page gradient
 
-`.ambient-wash` runs peach → page background → lavender behind the top 24rem (18rem on phones) and fades out at the bottom. It should never end in a visible edge.
+On every page except the homepage, `.ambient-wash` runs peach → page background → lavender behind the top 24rem (18rem on phones) and fades out at the bottom. It should never end in a visible edge.
 
 ## Older names
 
-Aliases such as `--bg`, `--muted` and `--accent` still point to these colors. Use the names above in new code. The site has no dark theme.
+Aliases such as `--bg`, `--muted` and `--accent` still point to these colors. Use the names above in new code. The site has no dark theme; only the About section is dark.

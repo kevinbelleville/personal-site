@@ -1,29 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useMusings } from '../lib/musingsContext';
+import { useSectionScroll } from '../lib/useSectionScroll';
 
 type NavItem = {
   label: string;
   to: string;
-  match: (pathname: string, hash: string) => boolean;
+  match: (pathname: string, section: string | null) => boolean;
 };
 
 const PROJECTS_ITEM: NavItem = {
   label: 'Projects',
-  to: '/projects',
-  match: (pathname) => pathname.startsWith('/projects'),
+  to: '/#apps',
+  match: (pathname, section) => pathname.startsWith('/projects') || section === 'apps',
 };
 
 const MUSINGS_ITEM: NavItem = {
   label: 'Musings',
-  to: '/musings',
-  match: (pathname) => pathname.startsWith('/musings'),
+  to: '/#musings',
+  match: (pathname, section) => pathname.startsWith('/musings') || section === 'musings',
 };
 
 const ABOUT_ITEM: NavItem = {
   label: 'About',
   to: '/#about',
-  match: (pathname, hash) => pathname === '/' && hash === '#about',
+  match: (_pathname, section) => section === 'about',
 };
 
 export function Layout() {
@@ -36,6 +37,10 @@ export function Layout() {
     ? [PROJECTS_ITEM, MUSINGS_ITEM, ABOUT_ITEM]
     : [PROJECTS_ITEM, ABOUT_ITEM];
 
+  const isHome = location.pathname === '/';
+  const { activeId: section, scrollToSection } = useSectionScroll(isHome, hasMusings);
+  const previousPath = useRef(location.pathname);
+
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname, location.hash]);
@@ -43,6 +48,10 @@ export function Layout() {
   // Wait for content so late-loading musings don't push the target section away.
   useEffect(() => {
     if (!contentReady) return;
+    const samePage = previousPath.current === location.pathname;
+    previousPath.current = location.pathname;
+    const isLinkOnHome = isHome && samePage && navigationType !== 'POP';
+    if (isLinkOnHome && scrollToSection(location.hash.slice(1) || 'intro')) return;
     if (!location.hash) {
       // Back/forward and reloads keep the browser's restored position.
       if (navigationType !== 'POP') {
@@ -53,15 +62,25 @@ export function Layout() {
     const id = location.hash.slice(1);
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Arriving from another page: start on the section, don't fly past the others.
+      el.scrollIntoView({ behavior: 'instant', block: 'start' });
     }
-  }, [contentReady, navigationType, location.pathname, location.hash]);
+    // location.key: choosing the same link again should still scroll.
+  }, [
+    contentReady,
+    navigationType,
+    location.key,
+    location.pathname,
+    location.hash,
+    isHome,
+    scrollToSection,
+  ]);
 
   return (
-    <div className="site-shell">
-      <div className="ambient-wash" aria-hidden="true" />
+    <div className={isHome ? 'site-shell is-home' : 'site-shell'}>
+      {!isHome && <div className="ambient-wash" aria-hidden="true" />}
 
-      <header className="site-header">
+      <header className="site-header" data-section={section ?? undefined}>
         <div className="site-header-inner">
           <NavLink to="/" className="brand" end>
             <span className="brand-dot" aria-hidden="true" />
@@ -70,13 +89,13 @@ export function Layout() {
 
           <nav className="nav-links" aria-label="Primary">
             {navItems.map((item) => {
-              const isActive = item.match(location.pathname, location.hash);
+              const isActive = item.match(location.pathname, section);
               return (
                 <Link
                   key={item.label}
                   to={item.to}
                   className={isActive ? 'nav-link active' : 'nav-link'}
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive ? (isHome ? 'location' : 'page') : undefined}
                 >
                   {item.label}
                 </Link>
@@ -134,13 +153,13 @@ export function Layout() {
           hidden={!menuOpen}
         >
           {navItems.map((item) => {
-            const isActive = item.match(location.pathname, location.hash);
+            const isActive = item.match(location.pathname, section);
             return (
               <Link
                 key={item.label}
                 to={item.to}
                 className={isActive ? 'mobile-nav-link active' : 'mobile-nav-link'}
-                aria-current={isActive ? 'page' : undefined}
+                aria-current={isActive ? (isHome ? 'location' : 'page') : undefined}
                 onClick={() => setMenuOpen(false)}
               >
                 {item.label}
@@ -154,7 +173,7 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="site-footer">
+      <footer className="site-footer" data-section={isHome ? 'about' : undefined}>
         <div className="site-footer-inner">
           <span className="footer-owner-line">
             <span>© 2026 Kevin Belleville</span>
